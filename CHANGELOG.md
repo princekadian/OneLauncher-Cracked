@@ -1,3 +1,9 @@
+## 2.15.0 (2026-12-04)
+
+### Features
+
+- Offline accounts no longer need a Microsoft account, and can be added straight from onboarding
+
 ## 2.14.1 (2026-12-04)
 
 ### Fixes
