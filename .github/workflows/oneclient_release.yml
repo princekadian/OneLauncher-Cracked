@@ -115,7 +115,7 @@ jobs:
             gh release create "$TAG" \
               --draft \
               --target "$SHA" \
-              --title "OneClient $VERSION" \
+              --title "OfflineLauncher $VERSION" \
               --notes-file notes.md
           fi
 
@@ -271,7 +271,10 @@ jobs:
           CI: 'true'
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
-        run: cargo packager --release --formats ${{ matrix.formats }} --verbose
+        run: |
+          # An empty key would make the packager try to sign with nothing
+          [ -n "${CARGO_PACKAGER_SIGN_PRIVATE_KEY:-}" ] || unset CARGO_PACKAGER_SIGN_PRIVATE_KEY CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD
+          cargo packager --release --formats ${{ matrix.formats }} --verbose
 
       - name: Resolve packager output dir
         id: outdir
@@ -467,7 +470,10 @@ jobs:
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
           CI: 'true'
-        run: cargo packager --release --formats nsis ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }} --verbose
+        run: |
+          # An empty key would make the packager try to sign with nothing
+          [ -n "${CARGO_PACKAGER_SIGN_PRIVATE_KEY:-}" ] || unset CARGO_PACKAGER_SIGN_PRIVATE_KEY CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD
+          cargo packager --release --formats nsis ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }} --verbose
 
       - name: (Windows) Locate installer
         id: win_installer
@@ -654,7 +660,10 @@ jobs:
           CI: 'false'
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
           CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD }}
-        run: cargo packager --release --formats app,dmg --target ${{ matrix.target }} --verbose
+        run: |
+          # An empty key would make the packager try to sign with nothing
+          [ -n "${CARGO_PACKAGER_SIGN_PRIVATE_KEY:-}" ] || unset CARGO_PACKAGER_SIGN_PRIVATE_KEY CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD
+          cargo packager --release --formats app,dmg --target ${{ matrix.target }} --verbose
 
       - name: Upload installers and build manifest fragment
         shell: bash
@@ -711,4 +720,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh release upload "$TAG" latest.json --clobber --repo "$GITHUB_REPOSITORY"
+        run: |
+          if ! compgen -G "fragments/*.json" > /dev/null; then
+            echo "No updater signatures (CARGO_PACKAGER_SIGN_PRIVATE_KEY not set); releasing without auto-update."
+            exit 0
+          fi
+          gh release upload "$TAG" latest.json --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Publish release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"

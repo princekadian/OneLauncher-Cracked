@@ -22,17 +22,22 @@ fi
 # The updater bundle isn't always arch-tagged by cargo-packager, so the two
 # macOS legs would collide on the release. Rename the updater artifact + its .sig
 # to an arch-unique name before upload, and point the manifest at that name.
-unique="OneClient_${VERSION}_${OS_KEY}_${ARCH}.${ext}"
-cp "$updater_file" "$OUT_DIR/$unique"
-cp "$updater_file.sig" "$OUT_DIR/$unique.sig"
+unique="OfflineLauncher_${VERSION}_${OS_KEY}_${ARCH}.${ext}"
+# No .sig means no updater signing key is configured, so ship installers without auto-update
+has_sig=0
+if [ -e "$updater_file.sig" ]; then
+  has_sig=1
+  cp "$updater_file" "$OUT_DIR/$unique"
+  cp "$updater_file.sig" "$OUT_DIR/$unique.sig"
+fi
 
 # cargo-packager names the .deb after the binary (oneclient_app_<ver>_amd64.deb).
-# Rename it to the same OneClient_<ver>_<os>_<arch> scheme as the other assets so
+# Rename it to the same OfflineLauncher_<ver>_<os>_<arch> scheme as the other assets so
 # the AUR oneclient-bin package can point at a stable, predictable URL.
 deb_unique=""
 deb_matches=("$OUT_DIR"/*.deb)
 if [ -e "${deb_matches[0]:-}" ]; then
-  deb_unique="OneClient_${VERSION}_${OS_KEY}_${ARCH}.deb"
+  deb_unique="OfflineLauncher_${VERSION}_${OS_KEY}_${ARCH}.deb"
   cp "${deb_matches[0]}" "$OUT_DIR/$deb_unique"
 fi
 
@@ -41,7 +46,7 @@ fi
 rpm_unique=""
 rpm_matches=("$OUT_DIR"/*.rpm)
 if [ -e "${rpm_matches[0]:-}" ]; then
-  rpm_unique="OneClient_${VERSION}_${OS_KEY}_${ARCH}.rpm"
+  rpm_unique="OfflineLauncher_${VERSION}_${OS_KEY}_${ARCH}.rpm"
   cp "${rpm_matches[0]}" "$OUT_DIR/$rpm_unique"
 fi
 
@@ -51,6 +56,11 @@ for f in "$OUT_DIR"/*.dmg ${deb_unique:+"$OUT_DIR/$deb_unique"} ${rpm_unique:+"$
   [ -e "$f" ] || continue
   gh release upload "$TAG" "$f" --clobber
 done
+
+if [ "$has_sig" != 1 ]; then
+  echo "No updater signature for $OS_KEY-$ARCH; skipping the auto-update manifest entry."
+  exit 0
+fi
 
 base="$unique"
 mkdir -p fragments
