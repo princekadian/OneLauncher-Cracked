@@ -65,7 +65,7 @@ cargo packager --release -p oneclient_app --formats <targets>
 ### Releasing
 
 Add a change file in [`.changeset/`](./.changeset) (or run `knope document-change`), then run the
-**OneClient Release Build** workflow from the Actions tab. It bumps the version, builds every platform and
+**OfflineLauncher Release Build** workflow from the Actions tab. It bumps the version, builds every platform and
 publishes the release. Auto-update needs the `CARGO_PACKAGER_SIGN_PRIVATE_KEY` and
 `CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD` secrets, plus the matching public key in
 [`packages/oneclient_app/src/constants.rs`](./packages/oneclient_app/src/constants.rs).

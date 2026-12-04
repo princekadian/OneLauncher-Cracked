@@ -64,7 +64,7 @@ Installers are built with [cargo-packager] (config in
 - `cargo build --release -p oneclient_app`
 - `cargo packager --release -p oneclient_app --formats <nsis|app,dmg|deb,appimage>`
 
-Releases are cut by dispatching the `OneClient Release Build` GitHub Actions
+Releases are cut by dispatching the `OfflineLauncher Release Build` GitHub Actions
 workflow. See the **Packaging / Releasing** section of the [README] for details
 and per-OS prerequisites.
 
