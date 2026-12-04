@@ -243,10 +243,6 @@ impl AuthService {
         self.store().await.corrupt_refresh_token(id).await
     }
 
-    pub async fn has_microsoft_account(&self) -> bool {
-        self.store().await.has_microsoft_account()
-    }
-
     fn refresh_guard(&self, id: Uuid) -> Arc<Mutex<()>> {
         Arc::clone(
             self.refresh_guards
@@ -397,10 +393,6 @@ impl AuthService {
             }
             Err(err) => return Err(err),
         };
-
-        if account.is_offline() && !self.has_microsoft_account().await {
-            return Err(AuthError::OfflineRequiresMicrosoft);
-        }
 
         Ok(account)
     }

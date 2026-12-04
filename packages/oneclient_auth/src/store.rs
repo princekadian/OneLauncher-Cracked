@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use oneclient_common::paths;
 
-use crate::data::{AccountKind, MinecraftAccount};
+use crate::data::MinecraftAccount;
 use crate::error::{AuthError, AuthResult};
 use crate::offline::{offline_account, validate_offline_username};
 
@@ -79,12 +79,6 @@ impl CredentialsStore {
         Ok(())
     }
 
-    pub fn has_microsoft_account(&self) -> bool {
-        self.users
-            .values()
-            .any(|account| account.kind == AccountKind::Microsoft)
-    }
-
     pub fn list_accounts(&self) -> Vec<MinecraftAccount> {
         self.users.values().cloned().collect()
     }
@@ -125,10 +119,6 @@ impl CredentialsStore {
     }
 
     fn insert_offline_account(&mut self, username: String) -> AuthResult<MinecraftAccount> {
-        if !self.has_microsoft_account() {
-            return Err(AuthError::OfflineRequiresMicrosoft);
-        }
-
         validate_offline_username(&username)?;
 
         if self
@@ -238,10 +228,6 @@ impl CredentialsStore {
         let Some(account) = self.users.get(&id).cloned() else {
             return Ok(None);
         };
-
-        if account.is_offline() && !self.has_microsoft_account() {
-            return Err(AuthError::OfflineRequiresMicrosoft);
-        }
 
         Ok(Some(account))
     }
