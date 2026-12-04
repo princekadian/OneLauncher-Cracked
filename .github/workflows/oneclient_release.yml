@@ -368,6 +368,9 @@ jobs:
       contents: write
       # Required so SignPath can download the uploaded build artifacts.
       actions: read
+    env:
+      # Forks without a SignPath account ship unsigned Windows builds
+      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -384,6 +387,7 @@ jobs:
           echo "artifact-id=$id" >> "$GITHUB_OUTPUT"
 
       - name: (Windows) Submit SignPath signing request for app binary
+        if: env.HAS_SIGNPATH == 'true'
         uses: signpath/github-action-submit-signing-request@ced31329c0317e779dad2eec2a7c3bb46ea1343e # v1.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -396,7 +400,15 @@ jobs:
           wait-for-completion-timeout-in-seconds: 3600
           output-artifact-directory: signed-bin
 
+      - name: (Windows) Download unsigned app binary
+        if: env.HAS_SIGNPATH != 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: oneclient-windows-${{ matrix.arch }}-binary-unsigned
+          path: ${{ matrix.out_dir }}
+
       - name: (Windows) Swap in signed app binary
+        if: env.HAS_SIGNPATH == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -410,6 +422,7 @@ jobs:
           cp "$signed" "${{ matrix.out_dir }}/oneclient_app.exe"
 
       - name: (Windows) Verify app binary is signed
+        if: env.HAS_SIGNPATH == 'true'
         shell: pwsh
         run: |
           $sig = Get-AuthenticodeSignature '${{ matrix.out_dir }}/oneclient_app.exe'
@@ -496,6 +509,7 @@ jobs:
           path: ${{ steps.win_installer.outputs.path }}
 
       - name: (Windows) Submit SignPath signing request
+        if: env.HAS_SIGNPATH == 'true'
         uses: signpath/github-action-submit-signing-request@ced31329c0317e779dad2eec2a7c3bb46ea1343e # v1.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -509,6 +523,7 @@ jobs:
           output-artifact-directory: signed
 
       - name: (Windows) Replace installer with signed one + recompute updater sig
+        if: env.HAS_SIGNPATH == 'true'
         shell: bash
         env:
           CARGO_PACKAGER_SIGN_PRIVATE_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY }}
@@ -547,6 +562,9 @@ jobs:
     runs-on: macos-latest
     permissions:
       contents: write
+    env:
+      # Forks without an Apple Developer certificate ship unsigned macOS builds
+      HAS_APPLE_CERT: ${{ secrets.APPLE_CERTIFICATE != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -576,6 +594,7 @@ jobs:
           version: 0.11.8
 
       - name: Import Apple Developer certificate
+        if: env.HAS_APPLE_CERT == 'true'
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
