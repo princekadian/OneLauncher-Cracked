@@ -341,6 +341,7 @@ jobs:
           OS_KEY: ${{ matrix.os_key }}
           ARCH: ${{ matrix.arch }}
           VERSION: ${{ needs.prepare.outputs.version }}
+          HAS_UPDATER_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY != '' }}
         run: bash .github/scripts/upload-release-assets.sh
 
       - name: Upload manifest fragment
@@ -553,6 +554,7 @@ jobs:
           OS_KEY: windows
           ARCH: ${{ matrix.arch }}
           VERSION: ${{ needs.prepare.outputs.version }}
+          HAS_UPDATER_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY != '' }}
         run: bash .github/scripts/upload-release-assets.sh
 
       - name: Upload manifest fragment
@@ -674,6 +676,7 @@ jobs:
           OS_KEY: darwin
           ARCH: ${{ matrix.arch }}
           VERSION: ${{ needs.prepare.outputs.version }}
+          HAS_UPDATER_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY != '' }}
         run: bash .github/scripts/upload-release-assets.sh
 
       - name: Upload manifest fragment

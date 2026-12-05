@@ -14,7 +14,8 @@ case "$OS_KEY" in
   linux)   matches=("$OUT_DIR"/*.AppImage); fmt="appimage"; ext="AppImage" ;;
 esac
 updater_file="${matches[0]:-}"
-if [ -z "$updater_file" ]; then
+# Without a signing key the packager skips the macOS updater bundle; the dmg still ships
+if [ -z "$updater_file" ] && [ "${HAS_UPDATER_KEY:-}" = "true" ]; then
   echo "::error::No updater artifact found in $OUT_DIR for $OS_KEY"
   exit 1
 fi
@@ -25,7 +26,7 @@ fi
 unique="OfflineLauncher_${VERSION}_${OS_KEY}_${ARCH}.${ext}"
 # No .sig means no updater signing key is configured, so ship installers without auto-update
 has_sig=0
-if [ -e "$updater_file.sig" ]; then
+if [ -n "$updater_file" ] && [ -e "$updater_file.sig" ]; then
   has_sig=1
   cp "$updater_file" "$OUT_DIR/$unique"
   cp "$updater_file.sig" "$OUT_DIR/$unique.sig"
